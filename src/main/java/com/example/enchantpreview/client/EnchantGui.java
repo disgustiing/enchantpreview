@@ -9,8 +9,6 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ContainerEnchantment;
 import net.minecraft.world.World;
 
-import org.lwjgl.opengl.GL11;
-
 import com.example.enchantpreview.PreviewStore;
 
 /**
@@ -59,27 +57,7 @@ public class EnchantGui extends GuiEnchantment {
         }
         if (lines.isEmpty()) return;
 
-        int w = 0;
-        for (Object o : lines) {
-            w = Math.max(w, this.fontRendererObj.getStringWidth((String) o));
-        }
-        int h = lines.size() * 10;
-        int x = Math.min(mouseX + 12, this.width - w - 8);
-        int y = mouseY - h / 2;
-        y = Math.max(4, Math.min(y, this.height - h - 4));
-
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
-        GL11.glDisable(GL11.GL_LIGHTING);
-        this.zLevel = 300.0F;
-        // рамка и фон, как у ванильного тултипа
-        drawGradientRect(x - 5, y - 3, x + w + 4, y + h + 3, 0x505000FF, 0x5028007F);
-        drawGradientRect(x - 4, y - 2, x + w + 4, y + h + 2, 0xF0100010, 0xF0100010);
-        int yy = y;
-        for (Object o : lines) {
-            this.fontRendererObj.drawStringWithShadow((String) o, x, yy, 0xFFFFFF);
-            yy += 10;
-        }
-        this.zLevel = 0.0F;
-        GL11.glPopAttrib();
+        // Ванильный рендер тултипа: правильные GL-состояния (lighting/depth/rescale) внутри.
+        drawHoveringText(lines, mouseX, mouseY, this.fontRendererObj);
     }
 }

@@ -82,6 +82,17 @@ public final class PreviewNet {
             public IMessage onMessage(Message msg, MessageContext ctx) {
                 // Данные летят из нетти-потока — складываем в хранилище сразу (volatile),
                 // рендер их читает на главном потоке.
+                if (EnchantPreview.LOGGER.isDebugEnabled()) {
+                    StringBuilder sb = new StringBuilder("Получено превью: windowId=").append(msg.windowId);
+                    for (int i = 0; i < 3; i++) {
+                        sb.append(" [")
+                            .append(i)
+                            .append("]=")
+                            .append(msg.slots[i] == null ? 0 : msg.slots[i].length / 2)
+                            .append(" чар.");
+                    }
+                    EnchantPreview.LOGGER.debug(sb.toString());
+                }
                 PreviewStore.set(msg.windowId, msg.slots);
                 return null;
             }

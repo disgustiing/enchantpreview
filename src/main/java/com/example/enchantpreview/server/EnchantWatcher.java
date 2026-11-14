@@ -112,6 +112,16 @@ public class EnchantWatcher {
             }
             out[id] = pack(list);
         }
+        if (EnchantPreview.LOGGER.isDebugEnabled()) {
+            EnchantPreview.LOGGER.debug(
+                "Отправка превью: seed=" + seed
+                    + " slot0="
+                    + (out[0].length / 2)
+                    + " slot1="
+                    + (out[1].length / 2)
+                    + " slot2="
+                    + (out[2].length / 2));
+        }
         PreviewNet.sendTo(c, out);
     }
 

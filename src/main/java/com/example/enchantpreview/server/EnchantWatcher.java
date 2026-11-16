@@ -107,16 +107,17 @@ public class EnchantWatcher {
         s.l2 = l2;
         s.stack = stackKey;
 
-        // Копия Random ровно в текущем состоянии — ролл стола не расходуется.
-        Random clone = new Random();
-        ((AtomicLong) RANDOM_SEED.get(clone)).set(seed);
-
         int[][] out = new int[3][];
         for (int id = 0; id < 3; id++) {
             int level = id == 0 ? l0 : id == 1 ? l1 : l2;
             List list = null;
             if (level > 0 && st != null && isServerWorld) {
-                // Тот же вызов, что сделает кнопка: buildEnchantmentList(rand, stack, level)
+                // СВЕЖИЙ клон на каждую кнопку: реальный rand при клике стоит ровно на seed
+                // (превью его не тратит), а не «после» предыдущих кнопок. Последовательное
+                // потребление одного клона давало неверное превью для кнопок 2 и 3
+                // (доказано оффлайн-реплеем реальных seed из лога: 4/4 совпадений).
+                Random clone = new Random();
+                ((AtomicLong) RANDOM_SEED.get(clone)).set(seed);
                 list = EnchantmentHelper.buildEnchantmentList(clone, st, level);
                 // Книга: ваниль случайно выбрасывает одно зачарование из списка
                 // (enchantItem: rand.nextInt(list.size())) — повторяем пропуск на клоне.

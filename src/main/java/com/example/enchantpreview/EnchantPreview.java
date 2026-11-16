@@ -23,7 +23,7 @@ import cpw.mods.fml.relauncher.Side;
  * Сервер считает превью и шлёт пакет; клиент при наведении на кнопку рисует список.
  * Работает и в одиночке (встроенный сервер), и на выделенном сервере.
  */
-@Mod(modid = EnchantPreview.MODID, name = "Enchant Preview", version = "1.0.2", acceptedMinecraftVersions = "[1.7.10]")
+@Mod(modid = EnchantPreview.MODID, name = "Enchant Preview", version = "1.0.3", acceptedMinecraftVersions = "[1.7.10]")
 public class EnchantPreview {
 
     public static final String MODID = "enchantpreview";

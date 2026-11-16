@@ -2,6 +2,7 @@ package com.example.enchantpreview.server;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -9,8 +10,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.enchantment.EnchantmentData;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerEnchantment;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ServerConfigurationManager;
 import net.minecraft.world.WorldServer;
@@ -92,6 +95,12 @@ public class EnchantWatcher {
         } else if (s.seed == seed && s.l0 == l0 && s.l1 == l1 && s.l2 == l2 && s.stack.equals(stackKey)) {
             return; // ничего не изменилось
         }
+
+        // Предмет только что зачаровали? (NBT появился/изменился и содержит зачарования)
+        boolean applied = s != null && st != null && !s.stack.equals(stackKey) && hasEnchantments(st);
+
+        long prevSeed = s.seed;
+
         s.seed = seed;
         s.l0 = l0;
         s.l1 = l1;
@@ -109,20 +118,80 @@ public class EnchantWatcher {
             if (level > 0 && st != null && isServerWorld) {
                 // Тот же вызов, что сделает кнопка: buildEnchantmentList(rand, stack, level)
                 list = EnchantmentHelper.buildEnchantmentList(clone, st, level);
+                // Книга: ваниль случайно выбрасывает одно зачарование из списка
+                // (enchantItem: rand.nextInt(list.size())) — повторяем пропуск на клоне.
+                if (list != null && st.getItem() == Items.book && list.size() > 1) {
+                    int skip = clone.nextInt(list.size());
+                    list.remove(skip);
+                }
             }
             out[id] = pack(list);
         }
-        if (EnchantPreview.LOGGER.isDebugEnabled()) {
-            EnchantPreview.LOGGER.debug(
-                "Отправка превью: seed=" + seed
-                    + " slot0="
-                    + (out[0].length / 2)
-                    + " slot1="
-                    + (out[1].length / 2)
-                    + " slot2="
-                    + (out[2].length / 2));
+
+        EnchantPreview.LOGGER.info(
+            "[EP] PREVIEW wId=" + c.windowId
+                + " seed="
+                + seed
+                + " lvl=["
+                + l0
+                + ","
+                + l1
+                + ","
+                + l2
+                + "]"
+                + " item="
+                + (st == null ? "-"
+                    : st.getItem()
+                        .getUnlocalizedName())
+                + " | b0="
+                + fmt(out[0])
+                + " | b1="
+                + fmt(out[1])
+                + " | b2="
+                + fmt(out[2]));
+
+        if (applied) {
+            EnchantPreview.LOGGER.info(
+                "[EP] APPLIED wId=" + c.windowId
+                    + " seedNow="
+                    + seed
+                    + " prevSeed="
+                    + prevSeed
+                    + " applied="
+                    + fmtApplied(st));
         }
+
         PreviewNet.sendTo(c, out);
+    }
+
+    private static boolean hasEnchantments(ItemStack st) {
+        NBTTagCompound tag = st.getTagCompound();
+        return tag != null && (tag.hasKey("ench") || tag.hasKey("StoredEnchantments"));
+    }
+
+    private static String fmtApplied(ItemStack st) {
+        Map map = EnchantmentHelper.getEnchantments(st);
+        StringBuilder sb = new StringBuilder();
+        for (Object o : map.entrySet()) {
+            Map.Entry e = (Map.Entry) o;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(e.getKey())
+                .append(':')
+                .append(e.getValue());
+        }
+        return sb.toString();
+    }
+
+    private static String fmt(int[] flat) {
+        if (flat == null || flat.length == 0) return "-";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i + 1 < flat.length; i += 2) {
+            if (i > 0) sb.append(',');
+            sb.append(flat[i])
+                .append(':')
+                .append(flat[i + 1]);
+        }
+        return sb.toString();
     }
 
     private static int[] pack(List enchantmentData) {
